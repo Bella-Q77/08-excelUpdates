@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel 自动化更新工作台</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>📊 Excel 自动化更新工作台</h1>
+            <p class="subtitle">模板配置 → 数据映射 → 定时执行 → 报表生成</p>
+        </header>
+
+        <div class="workflow-steps">
+            <div class="step-indicator active" data-step="1">
+                <div class="step-number">1</div>
+                <div class="step-label">选择文件</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step-indicator" data-step="2">
+                <div class="step-number">2</div>
+                <div class="step-label">配置映射</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step-indicator" data-step="3">
+                <div class="step-number">3</div>
+                <div class="step-label">执行处理</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step-indicator" data-step="4">
+                <div class="step-number">4</div>
+                <div class="step-label">定时任务</div>
+            </div>
+        </div>
+
+        <main class="main-content">
+            <section id="step1" class="step-content active">
+                <div class="step-header">
+                    <h2>📁 第一步：选择文件</h2>
+                    <p>选择模板文件和每日清单文件，可以从本地上传或指定系统路径</p>
+                </div>
+
+                <div class="file-selection-container">
+                    <div class="file-section-wrapper">
+                        <div class="section-header">
+                            <h3>📋 模板文件</h3>
+                            <div class="section-actions">
+                                <button class="btn-secondary" onclick="openFileBrowser('template')">
+                                    📂 浏览本地文件
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="file-upload-area" id="template-upload-area">
+                            <input type="file" id="template-file-input" accept=".xlsx,.xls" style="display: none;">
+                            <div class="upload-icon">📤</div>
+                            <p>拖拽模板文件到此处<br>或点击选择文件上传</p>
+                            <button class="btn-secondary" onclick="document.getElementById('template-file-input').click()">
+                                选择文件
+                            </button>
+                        </div>
+
+                        <div class="path-input-group">
+                            <label>或输入模板文件的完整路径</label>
+                            <div class="input-with-browse">
+                                <input type="text" id="template-path-input" placeholder="例如: C:\Data\template.xlsx">
+                                <button class="btn-secondary" onclick="openFileBrowser('template')">浏览...</button>
+                            </div>
+                            <button class="btn-secondary btn-sm" onclick="validateTemplatePath()">验证路径</button>
+                        </div>
+
+                        <div class="selected-files-list" id="template-selected">
+                            <div class="empty-hint">尚未选择模板文件</div>
+                        </div>
+                    </div>
+
+                    <div class="file-section-wrapper">
+                        <div class="section-header">
+                            <h3>📝 每日清单文件</h3>
+                            <div class="section-actions">
+                                <button class="btn-secondary" onclick="openFileBrowser('daily')">
+                                    📂 浏览本地文件
+                                </button>
+                                <span class="hint-text">(支持多选)</span>
+                            </div>
+                        </div>
+
+                        <div class="file-upload-area" id="daily-upload-area">
+                            <input type="file" id="daily-file-input" accept=".xlsx,.xls" multiple style="display: none;">
+                            <div class="upload-icon">📤</div>
+                            <p>拖拽清单文件到此处<br>支持同时选择多个文件</p>
+                            <button class="btn-secondary" onclick="document.getElementById('daily-file-input').click()">
+                                选择文件
+                            </button>
+                        </div>
+
+                        <div class="path-input-group">
+                            <label>或输入清单文件/目录的完整路径</label>
+                            <div class="input-with-browse">
+                                <input type="text" id="daily-path-input" placeholder="例如: C:\Data\daily_list 或单个文件路径">
+                                <button class="btn-secondary" onclick="openFileBrowser('daily')">浏览...</button>
+                            </div>
+                            <small class="hint">输入目录路径将自动选择目录下所有Excel文件</small>
+                            <button class="btn-secondary btn-sm" onclick="validateDailyPath()">验证路径</button>
+                        </div>
+
+                        <div class="selected-files-list" id="daily-selected">
+                            <div class="empty-hint">尚未选择清单文件</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-navigation">
+                    <button class="btn-primary btn-large" id="step1-next" onclick="goToStep(2)" disabled>
+                        下一步：配置映射 →
+                    </button>
+                </div>
+            </section>
+
+            <section id="step2" class="step-content">
+                <div class="step-header">
+                    <h2>🔗 第二步：配置数据映射</h2>
+                    <p>配置清单数据如何对应到模板中，支持智能分析和手动调整</p>
+                </div>
+
+                <div class="mapping-container">
+                    <div class="mapping-actions-bar">
+                        <button class="btn-primary" onclick="analyzeAndSuggest()">
+                            🔍 智能分析并建议映射
+                        </button>
+                        <button class="btn-secondary" onclick="saveCurrentMapping()">
+                            💾 保存当前映射
+                        </button>
+                        <div class="mapping-selector">
+                            <label>加载已保存的映射：</label>
+                            <select id="saved-mappings-select" onchange="loadSavedMapping(this.value)">
+                                <option value="">-- 选择已保存的映射 --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mapping-structure">
+                        <div class="sheet-selection-section">
+                            <div class="section-title">
+                                <h4>📄 数据源选择</h4>
+                            </div>
+                            
+                            <div class="source-files-selector">
+                                <label>已上传的清单文件（可多选）：</label>
+                                <div class="source-files-list" id="source-files-list">
+                                    <div class="empty-hint">尚未选择清单文件</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="sheet-mapping-header">
+                            <div class="sheet-info">
+                                <span class="label">清单工作表：</span>
+                                <select id="source-sheet-select" onchange="changeSourceSheet()">
+                                    <option value="">-- 选择清单工作表 --</option>
+                                </select>
+                            </div>
+                            <div class="sheet-operation-group">
+                                <span class="label">→ 目标操作：</span>
+                                <select id="target-operation-select" onchange="updateTargetOptions()">
+                                    <option value="select">选择已有工作表</option>
+                                    <option value="create">创建新工作表</option>
+                                    <option value="copy">复制现有工作表</option>
+                                    <option value="merge">合并到现有工作表</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="target-options-container" id="target-options-container">
+                            <div class="target-option" id="target-select-option">
+                                <div class="sheet-info">
+                                    <span class="label">目标工作表：</span>
+                                    <select id="target-sheet-select" onchange="changeTargetSheet()">
+                                        <option value="">-- 选择目标工作表 --</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="target-option" id="target-create-option" style="display: none;">
+                                <div class="form-group">
+                                    <label>新工作表名称：</label>
+                                    <input type="text" id="new-sheet-name" placeholder="例如：销售数据汇总">
+                                </div>
+                                <div class="form-group">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="create-with-header" checked>
+                                        从源工作表复制表头结构
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="target-option" id="target-copy-option" style="display: none;">
+                                <div class="form-group">
+                                    <label>复制来源工作表：</label>
+                                    <select id="copy-source-sheet-select">
+                                        <option value="">-- 选择要复制的工作表 --</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>新工作表名称：</label>
+                                    <input type="text" id="copy-new-sheet-name" placeholder="例如：销售数据_副本">
+                                </div>
+                                <div class="form-group">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="copy-clear-data">
+                                        仅复制结构，清空数据
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="target-option" id="target-merge-option" style="display: none;">
+                                <div class="form-group">
+                                    <label>合并到工作表：</label>
+                                    <select id="merge-target-sheet-select">
+                                        <option value="">-- 选择目标工作表 --</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>合并方式：</label>
+                                    <select id="merge-strategy-select">
+                                        <option value="append">追加到末尾（推荐）</option>
+                                        <option value="replace">替换现有数据</option>
+                                        <option value="update">更新匹配行</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="merge-match-columns">
+                                        按列名匹配（忽略列顺序）
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mapping-rules-container">
+                            <div class="rules-header">
+                                <span>映射规则</span>
+                                <button class="btn-secondary btn-sm" onclick="addNewMappingRule()">
+                                    ➕ 添加规则
+                                </button>
+                            </div>
+
+                            <div class="rules-list" id="mapping-rules-list">
+                                <div class="empty-rules-hint">
+                                    <p>尚未配置映射规则</p>
+                                    <p>点击"智能分析并建议映射"或手动添加规则</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mapping-options">
+                            <h4>处理选项</h4>
+                            <div class="option-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="clear-existing-data" checked>
+                                    处理前清空模板中的现有数据
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="preserve-formulas" checked>
+                                    保留模板中的公式
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="file-preview-container">
+                        <div class="preview-tabs">
+                            <button class="preview-tab active" onclick="showPreview('template')">
+                                模板预览
+                            </button>
+                            <button class="preview-tab" onclick="showPreview('daily')">
+                                清单预览
+                            </button>
+                        </div>
+                        <div class="preview-content" id="preview-content">
+                            <div class="empty-preview">选择文件后将显示预览</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-navigation">
+                    <button class="btn-secondary" onclick="goToStep(1)">
+                        ← 返回选择文件
+                    </button>
+                    <button class="btn-primary btn-large" id="step2-next" onclick="goToStep(3)">
+                        下一步：执行处理 →
+                    </button>
+                </div>
+            </section>
+
+            <section id="step3" class="step-content">
+                <div class="step-header">
+                    <h2>⚙️ 第三步：执行处理</h2>
+                    <p>确认配置并执行数据处理，生成报表</p>
+                </div>
+
+                <div class="processing-container">
+                    <div class="config-summary">
+                        <h3>配置摘要</h3>
+                        <div class="summary-content" id="config-summary">
+                            <p>请先完成前面步骤的配置</p>
+                        </div>
+                    </div>
+
+                    <div class="output-config">
+                        <h3>输出设置</h3>
+                        <div class="form-group">
+                            <label>输出文件名</label>
+                            <input type="text" id="output-filename" placeholder="留空将自动生成时间戳命名">
+                            <small class="hint">例如: 销售报表_20260429.xlsx</small>
+                        </div>
+                        <div class="form-group">
+                            <label>输出目录 (可选)</label>
+                            <div class="input-with-browse">
+                                <input type="text" id="output-dir" placeholder="留空使用默认报表目录">
+                                <button class="btn-secondary" onclick="openFileBrowser('output')">浏览...</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="processing-actions">
+                        <button class="btn-primary btn-large" id="execute-btn" onclick="executeProcessing()">
+                            ▶️ 开始处理
+                        </button>
+                        <button class="btn-secondary" onclick="goToStep(2)">
+                            ← 返回修改映射
+                        </button>
+                    </div>
+
+                    <div class="processing-result" id="processing-result" style="display: none;">
+                        <h3>处理结果</h3>
+                        <div id="result-content"></div>
+                    </div>
+                </div>
+
+                <div class="step-navigation">
+                    <button class="btn-secondary" onclick="goToStep(2)">
+                        ← 返回配置映射
+                    </button>
+                    <button class="btn-primary btn-large" onclick="goToStep(4)">
+                        下一步：设置定时任务 →
+                    </button>
+                </div>
+            </section>
+
+            <section id="step4" class="step-content">
+                <div class="step-header">
+                    <h2>⏰ 第四步：定时任务</h2>
+                    <p>设置定时任务，让系统自动执行数据处理</p>
+                </div>
+
+                <div class="scheduler-container">
+                    <div class="scheduler-actions">
+                        <button class="btn-primary" onclick="showNewTaskModal()">
+                            ➕ 新建定时任务
+                        </button>
+                        <button class="btn-secondary" onclick="refreshTasks()">
+                            🔄 刷新任务列表
+                        </button>
+                    </div>
+
+                    <div class="tasks-list-container" id="tasks-container">
+                        <div class="empty-tasks-hint">
+                            <p>暂无定时任务</p>
+                            <p>点击"新建定时任务"创建自动执行的任务</p>
+                        </div>
+                    </div>
+
+                    <div class="quick-schedule-section">
+                        <h3>快速创建任务（使用当前配置）</h3>
+                        <div class="quick-schedule-form">
+                            <div class="form-group">
+                                <label>任务名称</label>
+                                <input type="text" id="quick-task-name" placeholder="例如: 每日销售报表更新">
+                            </div>
+                            <div class="form-group">
+                                <label>执行频率</label>
+                                <select id="quick-schedule-type" onchange="updateQuickScheduleOptions()">
+                                    <option value="daily">每天</option>
+                                    <option value="weekly">每周</option>
+                                    <option value="monthly">每月</option>
+                                    <option value="interval">固定间隔</option>
+                                </select>
+                            </div>
+                            
+                            <div class="schedule-time-options" id="schedule-time-options">
+                                <div class="form-group inline">
+                                    <label>执行时间</label>
+                                    <input type="time" id="quick-execution-time" value="09:00">
+                                    <input type="number" id="quick-execution-second" min="0" max="59" value="0" style="width: 60px;">
+                                    <span class="hint">秒</span>
+                                </div>
+                            </div>
+
+                            <div class="weekly-options" id="weekly-options" style="display: none;">
+                                <div class="form-group">
+                                    <label>执行星期</label>
+                                    <div class="weekday-checkboxes">
+                                        <label class="checkbox-label"><input type="checkbox" class="weekday-check" value="1" checked>周一</label>
+                                        <label class="checkbox-label"><input type="checkbox" class="weekday-check" value="2" checked>周二</label>
+                                        <label class="checkbox-label"><input type="checkbox" class="weekday-check" value="3" checked>周三</label>
+                                        <label class="checkbox-label"><input type="checkbox" class="weekday-check" value="4" checked>周四</label>
+                                        <label class="checkbox-label"><input type="checkbox" class="weekday-check" value="5" checked>周五</label>
+                                        <label class="checkbox-label"><input type="checkbox" class="weekday-check" value="6">周六</label>
+                                        <label class="checkbox-label"><input type="checkbox" class="weekday-check" value="0">周日</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="monthly-options" id="monthly-options" style="display: none;">
+                                <div class="form-group">
+                                    <label>执行日期</label>
+                                    <input type="number" id="quick-monthly-day" min="1" max="31" value="1">
+                                    <span class="hint">日</span>
+                                </div>
+                            </div>
+
+                            <div class="interval-options" id="interval-options" style="display: none;">
+                                <div class="form-group">
+                                    <label>间隔时间</label>
+                                    <input type="number" id="quick-interval-minutes" min="1" value="60">
+                                    <span class="hint">分钟</span>
+                                </div>
+                            </div>
+
+                            <button class="btn-primary" onclick="createQuickTask()">
+                                ✅ 创建任务
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-navigation">
+                    <button class="btn-secondary" onclick="goToStep(3)">
+                        ← 返回执行处理
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <div class="modal-overlay" id="file-browser-modal" style="display: none;">
+            <div class="modal modal-large">
+                <div class="modal-header">
+                    <h3 id="browser-title">选择文件</h3>
+                    <button class="modal-close" onclick="closeFileBrowser()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="path-navigation">
+                        <button class="btn-secondary btn-sm" onclick="goToParentDir()">
+                            ⬆️ 上级目录
+                        </button>
+                        <div class="current-path" id="browser-current-path"></div>
+                    </div>
+                    <div class="file-browser-list" id="file-browser-list"></div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-secondary" onclick="closeFileBrowser()">取消</button>
+                    <button class="btn-primary" id="browser-confirm-btn" onclick="confirmFileSelection()">
+                        确认选择
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="mapping-rule-modal" style="display: none;">
+            <div class="modal modal-large">
+                <div class="modal-header">
+                    <h3>配置映射规则</h3>
+                    <button class="modal-close" onclick="closeMappingRuleModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="editing-rule-index">
+                    
+                    <div class="form-group">
+                        <label>源列 (清单文件)</label>
+                        <div class="multi-select-container" id="source-columns-selector">
+                            <select id="source-column-select" onchange="addSourceColumn()">
+                                <option value="">-- 选择源列 --</option>
+                            </select>
+                            <div class="selected-sources" id="selected-sources-list"></div>
+                        </div>
+                        <small class="hint">可以选择多个源列进行合并操作</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>操作类型</label>
+                        <select id="rule-operation-select" onchange="updateOperationOptions()">
+                            <option value="direct">直接映射</option>
+                            <option value="concat">字符串连接</option>
+                            <option value="sum">求和</option>
+                            <option value="first_non_empty">取第一个非空值</option>
+                            <option value="format_date">日期格式化</option>
+                            <option value="condition">条件处理</option>
+                        </select>
+                    </div>
+
+                    <div class="operation-options" id="operation-options">
+                        <div class="form-group" id="concat-options" style="display: none;">
+                            <label>连接符</label>
+                            <input type="text" id="concat-separator" placeholder="例如: - 或 空格">
+                            <label style="margin-top: 10px;">格式化模板 (可选)</label>
+                            <input type="text" id="concat-format" placeholder="例如: {0}-{1}">
+                        </div>
+                        <div class="form-group" id="date-options" style="display: none;">
+                            <label>输出日期格式</label>
+                            <select id="date-format-select">
+                                <option value="%Y-%m-%d">2026-04-29</option>
+                                <option value="%Y/%m/%d">2026/04/29</option>
+                                <option value="%m-%d-%Y">04-29-2026</option>
+                                <option value="%Y年%m月%d日">2026年04月29日</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="condition-options" style="display: none;">
+                            <label>条件类型</label>
+                            <select id="condition-type-select">
+                                <option value="if_empty">如果为空使用默认值</option>
+                            </select>
+                            <label style="margin-top: 10px;">默认值</label>
+                            <input type="text" id="condition-default" placeholder="输入默认值">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>目标列 (模板文件)</label>
+                        <select id="target-column-select">
+                            <option value="">-- 选择目标列 --</option>
+                        </select>
+                        <small class="hint">或输入新列名，将在模板中创建新列</small>
+                        <input type="text" id="target-column-custom" placeholder="或输入新列名">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-secondary" onclick="closeMappingRuleModal()">取消</button>
+                    <button class="btn-primary" onclick="saveMappingRule()">保存规则</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="task-modal" style="display: none;">
+            <div class="modal">
+                <div class="modal-header">
+                    <h3 id="task-modal-title">新建定时任务</h3>
+                    <button class="modal-close" onclick="closeTaskModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="task-form">
+                        <input type="hidden" id="edit-task-id">
+                        
+                        <div class="form-group">
+                            <label>任务名称 *</label>
+                            <input type="text" id="task-name" required placeholder="例如: 每日销售报表更新">
+                        </div>
+
+                        <div class="form-group">
+                            <label>模板文件路径 *</label>
+                            <input type="text" id="task-template-path" required placeholder="模板文件的完整路径">
+                        </div>
+
+                        <div class="form-group">
+                            <label>清单文件目录 *</label>
+                            <input type="text" id="task-daily-dir" required placeholder="清单文件所在目录">
+                            <small class="hint">任务执行时将自动使用目录下最新的Excel文件</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label>执行频率 *</label>
+                            <select id="task-schedule-type" onchange="updateTaskScheduleOptions()">
+                                <option value="daily">每天</option>
+                                <option value="weekly">每周</option>
+                                <option value="monthly">每月</option>
+                                <option value="interval">固定间隔</option>
+                                <option value="cron">Cron表达式</option>
+                            </select>
+                        </div>
+
+                        <div class="task-time-options" id="task-time-options">
+                            <div class="form-group inline">
+                                <label>执行时间</label>
+                                <input type="time" id="task-execution-time" value="09:00">
+                                <input type="number" id="task-execution-second" min="0" max="59" value="0" style="width: 60px;">
+                                <span class="hint">秒</span>
+                            </div>
+                        </div>
+
+                        <div class="task-weekly-options" id="task-weekly-options" style="display: none;">
+                            <div class="form-group">
+                                <label>执行星期</label>
+                                <div class="weekday-checkboxes">
+                                    <label class="checkbox-label"><input type="checkbox" class="task-weekday-check" value="1" checked>周一</label>
+                                    <label class="checkbox-label"><input type="checkbox" class="task-weekday-check" value="2" checked>周二</label>
+                                    <label class="checkbox-label"><input type="checkbox" class="task-weekday-check" value="3" checked>周三</label>
+                                    <label class="checkbox-label"><input type="checkbox" class="task-weekday-check" value="4" checked>周四</label>
+                                    <label class="checkbox-label"><input type="checkbox" class="task-weekday-check" value="5" checked>周五</label>
+                                    <label class="checkbox-label"><input type="checkbox" class="task-weekday-check" value="6">周六</label>
+                                    <label class="checkbox-label"><input type="checkbox" class="task-weekday-check" value="0">周日</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="task-monthly-options" id="task-monthly-options" style="display: none;">
+                            <div class="form-group">
+                                <label>执行日期</label>
+                                <input type="number" id="task-monthly-day" min="1" max="31" value="1">
+                                <span class="hint">日</span>
+                            </div>
+                        </div>
+
+                        <div class="task-interval-options" id="task-interval-options" style="display: none;">
+                            <div class="form-group">
+                                <label>间隔时间</label>
+                                <input type="number" id="task-interval-minutes" min="1" value="60">
+                                <span class="hint">分钟</span>
+                            </div>
+                        </div>
+
+                        <div class="task-cron-options" id="task-cron-options" style="display: none;">
+                            <div class="form-group">
+                                <label>Cron表达式</label>
+                                <input type="text" id="task-cron-expr" placeholder="例如: 0 9 * * * (每天9点)">
+                                <small class="hint">格式: 秒 分 时 日 月 周</small>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>输出目录 (可选)</label>
+                            <input type="text" id="task-output-dir" placeholder="留空使用默认目录">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-secondary" onclick="closeTaskModal()">取消</button>
+                    <button class="btn-primary" onclick="saveTask()">保存任务</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="save-mapping-modal" style="display: none;">
+            <div class="modal">
+                <div class="modal-header">
+                    <h3>保存映射配置</h3>
+                    <button class="modal-close" onclick="closeSaveMappingModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>映射名称</label>
+                        <input type="text" id="save-mapping-name" placeholder="例如: 销售报表映射">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-secondary" onclick="closeSaveMappingModal()">取消</button>
+                    <button class="btn-primary" onclick="confirmSaveMapping()">保存</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="error-dialog-overlay" id="error-dialog-overlay" style="display: none;">
+            <div class="error-dialog">
+                <div class="error-dialog-header">
+                    <h3>❌ 操作出错</h3>
+                    <button class="error-dialog-close" onclick="closeErrorDialog()">&times;</button>
+                </div>
+                <div class="error-dialog-body">
+                    <span class="error-type-badge" id="error-type-badge">错误</span>
+                    <div class="error-message" id="error-message"></div>
+                    <div class="error-details" id="error-details" style="display: none;">
+                        <summary>查看详细信息</summary>
+                        <pre id="error-detail-content"></pre>
+                    </div>
+                    <div class="error-suggestion" id="error-suggestion" style="display: none;"></div>
+                </div>
+                <div class="error-dialog-footer">
+                    <button class="btn-secondary" onclick="closeErrorDialog()">关闭</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="notification" id="notification" style="display: none;">
+            <span id="notification-message"></span>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
